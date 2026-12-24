@@ -114,6 +114,11 @@ const first=(id,bw)=>{let w=5;while(pct(id,w+5,bw)<20)w+=5;return Math.max(5,Mat
 // Days are whole numbers, so clocks and time zones cannot shift them.
 const dn=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
 const wk=n=>n-((n+3)%7);                                // the Monday of day n (day 0 was a Thursday)
+// Fading: a finished lift counts in full for 14 days, then loses 2% for each week that starts after that, down to half.
+const HOLD=14,FADE=.02;
+const faded=(w,age)=>w*Math.max(.5,1-FADE*Math.ceil(Math.max(0,age-HOLD)/7));
+const standing=(hist,T0)=>{const out={};for(const id in hist)for(const h of hist[id]){if(!h.ok)continue;const age=Math.max(0,T0-dn(h.day)),v=faded(h.w,age),o=out[id];
+ if(!o||v>o.v||(v===o.v&&age<o.age))out[id]={v,w:h.w,age,day:h.day}}return out};
 const replay=(ws,today)=>{
  const list=Object.values(ws).filter(w=>w&&/^\d{4}-\d\d-\d\d$/.test(w.day)&&w.lifts).sort((a,b)=>a.day<b.day?-1:1),T0=dn(today);
  const best={},last={},hist={},weeks={},rows=[];let prev=null,xp=0;
@@ -133,12 +138,13 @@ const replay=(ws,today)=>{
  if(ks.length)for(let k=Math.min(...ks);k<=cur;k+=7){const good=(weeks[k]?.n??0)>=3;
   if(good){streak++;if(streak%4===0)frz=Math.min(2,frz+1)}else if(k===cur||k===Math.min(...ks));else if(streak&&frz){frz--;used=k===cur-7}else streak=0}
  let lv=1;while(xp>=75*lv*(lv+1))lv++;
- return{best,last,hist,weeks,rows,xp,lv,lvFrom:75*lv*(lv-1),lvTo:75*lv*(lv+1),streak,frz,used,cur,week:weeks[cur]??{n:0,xp:0},prev}};
+ const now=standing(hist,T0),eff=Object.fromEntries(Object.entries(now).map(([k,o])=>[k,o.v]));
+ return{now,eff,best,last,hist,weeks,rows,xp,lv,lvFrom:75*lv*(lv-1),lvTo:75*lv*(lv+1),streak,frz,used,cur,week:weeks[cur]??{n:0,xp:0},prev}};
 const ranks=(best,bw)=>{const lifts={};for(const l of LIFTS)if(best[l.id]){const p=pct(l.id,best[l.id],bw);lifts[l.id]={p,k:tier(p)}}
  const avg=ids=>{const h=ids.filter(i=>lifts[i]);if(h.length<ids.length)return{left:ids.length-h.length};const p=h.reduce((s,i)=>s+lifts[i].p,0)/h.length;return{p,k:tier(p),left:0}};
  return{lifts,groups:Object.fromEntries(GROUPS.map(g=>[g.id,avg(g.lifts)])),all:avg(LIFTS.map(l=>l.id))}};
 const plan=(id,last,bw)=>last[id]?Math.min(byId[id].cap??1500,last[id].w+(last[id].ok?byId[id].step:0)):first(id,bw);
-return{LIFTS,GROUPS,TIERS,byId,pct,tier,tname,need,first,dn,wk,replay,ranks,plan}})();
+return{faded,HOLD,LIFTS,GROUPS,TIERS,byId,pct,tier,tname,need,first,dn,wk,replay,ranks,plan}})();
 </script>
 <script>
 {
@@ -154,7 +160,7 @@ const tabs=['today','ranks','progress','profile'];
 const all=()=>{const o={...docs};for(const k in pend)if(pend[k]===null)delete o[k];else o[k]=pend[k];return o};
 const prof=()=>({bw:160,age:25,...all().profile});
 const works=()=>Object.fromEntries(Object.entries(all()).filter(([k])=>k.startsWith('w-')));
-const calc=()=>{const p=prof(),r=E.replay(works(),today);return{p,r,k:E.ranks(r.best,p.bw)}};
+const calc=()=>{const p=prof(),r=E.replay(works(),today);return{p,r,k:E.ranks(r.eff,p.bw)}};
 const note=t=>{$('#note').textContent=t};
 // ---------- Sync: one JSON file, data.json, in the private repo. Changes wait in "pend" until GitHub has them. ----------
 const b64={en:t=>{let b='';for(const x of new TextEncoder().encode(t))b+=String.fromCharCode(x);return btoa(b)},de:t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)))};
@@ -172,14 +178,14 @@ const save=(id,v)=>{pend[id]=v;ls.set('pend',pend);flush()};
 const cur=()=>works()['w-'+today];
 const nice=(d,o={weekday:'short',month:'short',day:'numeric'})=>new Date(E.dn(d)*864e5).toLocaleDateString(undefined,{...o,timeZone:'UTC'});
 const ord=p=>{const n=Math.min(99,Math.max(1,Math.floor(p+1e-9))),s=n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]??'th';return n+s};
-const toNext=(id,c)=>{const l=E.byId[id],k=c.k.lifts[id]?.k??-1;if(k>=12)return null;const t=k<0?3:k+1,w=E.need(id,t,c.p.bw);return!w||w>(l.cap??1500)?null:{w,k:t,gap:w-(c.r.best[id]??0)}};
+const toNext=(id,c)=>{const l=E.byId[id],k=c.k.lifts[id]?.k??-1;if(k>=12)return null;const t=k<0?3:k+1,w=E.need(id,t,c.p.bw);return!w||w>(l.cap??1500)?null:{w,k:t,gap:w-(c.r.eff[id]??0)}};
 const within=k=>k.k>=12?100:100*(k.p-E.TIERS[k.k][0])/(E.TIERS[k.k+1][0]-E.TIERS[k.k][0]);
 
 const hero=c=>{const a=c.k.all;$('#hbadge').innerHTML=badge(a.k);$('#hrank').textContent=a.left?'Unranked':E.tname(a.k);
  $('#hsub').textContent=a.left?`Log ${a.left===7?'all seven lifts':a.left+' more lift'+(a.left>1?'s':'')} to unlock your overall rank`:`Stronger than about ${Math.min(99,Math.floor(a.p))}% of the comparison group`};
 const stats=c=>`<div class="stats"><div><div class="pips" role="img" aria-label="${c.r.week.n} of 3 visits">${[0,1,2].map(i=>`<i class="${i<c.r.week.n?'on':''}"></i>`).join('')}</div><span>visits this week</span></div><div><b class="num">${c.r.streak} wk</b><span>streak, ${c.r.frz} freeze${c.r.frz===1?'':'s'}</span></div><div><b class="num">Level ${c.r.lv}</b><span>${(c.r.lvTo-c.r.xp).toLocaleString()} XP to next</span></div></div>`;
-const nearest=c=>E.LIFTS.filter(l=>c.r.best[l.id]).map(l=>({l,n:toNext(l.id,c)})).filter(x=>x.n).sort((a,b)=>a.n.gap/c.r.best[a.l.id]-b.n.gap/c.r.best[b.l.id])[0];
-const near=c=>{const o=nearest(c);return o?`<p class="next">Closest rank-up: ${o.n.gap} lb to ${E.tname(o.n.k)} on ${o.l.name.toLowerCase()}</p>`:'<p class="next">Start light today. Every lift you finish unlocks its first rank.</p>'};
+const nearest=c=>E.LIFTS.filter(l=>c.r.best[l.id]).map(l=>({l,n:toNext(l.id,c)})).filter(x=>x.n).sort((a,b)=>a.n.gap/c.r.eff[a.l.id]-b.n.gap/c.r.eff[b.l.id])[0];
+const near=c=>{const o=nearest(c);return o?`<p class="next">Closest rank-up: ${E.tname(o.n.k)} on ${o.l.name.toLowerCase()} at ${o.n.w} lb</p>`:'<p class="next">Start light today. Every lift you finish unlocks its first rank.</p>'};
 const GYM=[1,3,5]; // Monday, Wednesday, Friday
 const gymDay=n=>GYM.includes((n+4)%7),nextGym=()=>{let n=E.dn(today)+1;while(!gymDay(n))n++;return new Date(n*864e5).toLocaleDateString(undefined,{weekday:'long',timeZone:'UTC'})};
 const vToday=c=>{const w=cur(),D=w?.lifts??{},n=Object.keys(D).length,row=c.r.rows.find(r=>r.day===today),yest=c.r.prev!==null&&E.dn(today)-c.r.prev===1;
@@ -190,13 +196,15 @@ const vToday=c=>{const w=cur(),D=w?.lifts??{},n=Object.keys(D).length,row=c.r.ro
  h+='<h2>Today’s lifts</h2><p class="soft">Do 2 sets of each, after one easy warm-up set. Tap Done when you hit every rep in both.</p>';
  for(const l of E.LIFTS){const k=c.k.lifts[l.id],s=D[l.id],last=c.r.hist[l.id]?.filter(x=>x.day!==today).at(-1),wt=edits[l.id]?.day===today?edits[l.id].w:E.plan(l.id,Object.fromEntries(last?[[l.id,last]]:[]),c.p.bw),nx=toNext(l.id,c);
   h+=`<section class="lift"><div class="top"><div class="badge">${badge(k?.k)}</div><div><h3>${l.name}</h3><p class="meta">${k?E.tname(k.k)+', '+ord(k.p)+' percentile':'No rank yet'}</p></div><div class="set">2 × ${l.reps}</div></div>`;
+  if(k&&!s&&c.r.now[l.id].v<c.r.now[l.id].w)h+=`<p class="meta">Your ${c.r.now[l.id].w} lb has faded to ${Math.round(c.r.now[l.id].v)} lb. Lift more than that to win ground back.</p>`;
   if(k)h+=`<div class="bar"><i style="width:${within(k)}%"></i></div>`;
   if(s)h+=`<div class="did"><b>${s.ok?'Done':'Missed reps'} at ${+s.w} lb${l.each?' each':''}</b><button data-a="undo" data-l="${l.id}">Undo</button></div>`;
   else h+=`<div class="wt"><button data-a="less" data-l="${l.id}" aria-label="Less weight">−</button><label><input id="w-${l.id}" inputmode="decimal" autocomplete="off" value="${wt}" aria-label="${l.name} weight in pounds"> lb${l.each?' each':''}</label><button data-a="more" data-l="${l.id}" aria-label="More weight">+</button></div><p class="meta">${last?`Last time: ${last.w} lb, ${last.ok?'all reps':'missed reps'}. `:'A light first try. Change it if you know your weight. '}${nx?`${E.tname(nx.k)} at ${nx.w} lb.`:l.cap&&k?'You have reached your gym’s heaviest dumbbells.':''}</p><p class="meta">${l.tip}</p><div class="act"><button class="go" data-a="ok" data-l="${l.id}">Done, all reps</button><button class="alt" data-a="miss" data-l="${l.id}">Missed</button></div>`;
   h+='</section>'}
  return h+(n?`<button class="go big" data-a="finish">Finish workout, ${n} of 7 lifts</button>${n<4?'<p class="soft" style="margin-top:8px">A visit counts from four lifts.</p>':''}`:'')};
+const standText=(o,n)=>{const left=E.HOLD-o.age,v=Math.round(o.v);return(v<o.w?`${o.w} lb has faded to ${v} lb`:`${o.w} lb counts in full${left<=5?left>0?`, fades in ${left} day${left===1?'':'s'}`:', fades tomorrow':''}`)+(n?`. Next rank at ${n.w} lb`:'')};
 const grow=(name,sub,k,left)=>`<div class="grow"><div>${badge(k?.k)}</div><div><b>${name}</b><span class="soft" style="font-size:14px">${sub}</span>${k?.p!=null?`<div class="bar"><i style="width:${within(k)}%"></i></div>`:''}</div><div class="pc">${k?.p!=null?E.tname(k.k)+`<br><span class="soft" style="font-weight:600;font-size:14px">${ord(k.p)}</span>`:`<span class="soft">${left} to go</span>`}</div></div>`;
-const vRanks=c=>`${stats(c)}<h2>Groups</h2>${E.GROUPS.map(g=>grow(g.name,g.lifts.map(i=>E.byId[i].name.replace('Dumbbell s','S')).join(', '),c.k.groups[g.id],c.k.groups[g.id].left+(c.k.groups[g.id].left===1?' lift':' lifts'))).join('')}<h2>Lifts</h2>${E.LIFTS.map(l=>{const k=c.k.lifts[l.id],n=toNext(l.id,c);return grow(l.name,k?`Best ${c.r.best[l.id]} lb × ${l.reps}${n?`. Next at ${n.w} lb`:''}`:'Not logged yet',k,'1 lift')}).join('')}<h2>Rank ladder</h2><p>Bronze is below the 20th percentile, Silver starts at the 20th, Gold at the 50th, Platinum at the 80th and Diamond at the 95th. Each has three steps except Diamond.</p>`;
+const vRanks=c=>`${stats(c)}<h2>Groups</h2>${E.GROUPS.map(g=>grow(g.name,g.lifts.map(i=>E.byId[i].name.replace('Dumbbell s','S')).join(', '),c.k.groups[g.id],c.k.groups[g.id].left+(c.k.groups[g.id].left===1?' lift':' lifts'))).join('')}<h2>Lifts</h2>${E.LIFTS.map(l=>{const k=c.k.lifts[l.id],n=toNext(l.id,c);return grow(l.name,k?standText(c.r.now[l.id],n):'Not logged yet',k,'1 lift')}).join('')}<h2>Rank ladder</h2><p>Bronze is below the 20th percentile, Silver starts at the 20th, Gold at the 50th, Platinum at the 80th and Diamond at the 95th. Each has three steps except Diamond.</p>`;
 const vProg=c=>{const ks=Array.from({length:8},(_,i)=>c.r.cur-49+i*7),mx=Math.max(100,...ks.map(k=>c.r.weeks[k]?.xp??0)),past=Object.entries(c.r.weeks).filter(([k])=>+k<c.r.cur).map(([,w])=>w.xp),bw=past.length?Math.max(...past):0,x=c.r.week.xp;
  return`${stats(c)}<h2>You against past you</h2><p>${!bw?'Finish this week and you will have a score to beat.':x>bw?`New best week: ${x} XP, beating ${bw}.`:`${x} XP this week. Your best week is ${bw}, so ${bw-x+1} more beats it.`}</p><div class="weeks" style="margin-top:16px">${ks.map((k,i)=>{const v=c.r.weeks[k]?.xp??0;return`<div class="${i===7?'now':''}"><span class="num">${v||''}</span><i style="height:${v/mx*100}px"></i><span class="soft">${i===7?'Now':new Date(k*864e5).toLocaleDateString(undefined,{month:'numeric',day:'numeric',timeZone:'UTC'})}</span></div>`}).join('')}</div>
  <h2>Weight over time</h2><select id="pick" aria-label="Lift">${E.LIFTS.map(l=>`<option value="${l.id}"${l.id===pick?' selected':''}>${l.name}</option>`).join('')}</select><svg id="chart" role="img" aria-label="Weight lifted over time"></svg>
@@ -205,7 +213,7 @@ const vProf=c=>`<h2>About you</h2><label class="field"><span>Body weight (lb)</s
 <h2>Sync</h2><p>${cfg?`Connected to <b>${esc(cfg.repo)}</b>.`:'Not connected yet. Workouts are only saved on this phone.'}</p>
 <label class="field" style="margin-top:12px"><span>Private data repo</span><input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/rank-up-data" value="${esc(cfg?.repo??guess())}"></label><label class="field"><span>Access token</span><input id="token" type="password" autocomplete="off" placeholder="${cfg?'Saved. Enter a new one to replace it':'github_pat_...'}"></label><button class="go" data-a="connect" style="width:100%">Connect</button><p class="soft" id="csaved" role="status" style="margin-top:8px;min-height:24px">The token stays on this phone.</p>
 <h2>Notifications</h2><p id="pstate">${esc(pushState())}</p><button class="go" data-a="push" style="width:100%;margin-top:12px">${ls.get('pushed',false)?'Set up again':'Turn on notifications'}</button><p class="soft" style="margin-top:8px">Gym days are Monday, Wednesday and Friday. You get one alert in the morning with the red bubble, and one in the evening if you haven’t finished. Finishing a workout clears the bubble.</p>
-<div class="src"><h2>How XP and streaks work</h2><ul><li>10 XP for each finished lift, 5 if you miss reps, and 30 more for all seven.</li><li>Your gym days are Monday, Wednesday and Friday. Any three days still count.</li><li>Three visits a week earn XP and keep your streak. Extra visits earn none, so you can recover.</li><li>Coming back after five or more days off doubles that visit’s XP.</li><li>About three in ten workouts hide a surprise bonus.</li><li>Every four good weeks earns a freeze, which saves one missed week. You can hold two.</li></ul>
+<div class="src"><h2>How ranks fade</h2><ul><li>A finished lift counts in full for 14 days. After that it loses 2% a week, down to half.</li><li>Your rank uses whichever lift is worth the most today, so a newer, lighter lift can take over from an old best.</li><li>Your real weights stay in Progress. Only the rank fades.</li></ul><h2>How XP and streaks work</h2><ul><li>10 XP for each finished lift, 5 if you miss reps, and 30 more for all seven.</li><li>Your gym days are Monday, Wednesday and Friday. Any three days still count.</li><li>Three visits a week earn XP and keep your streak. Extra visits earn none, so you can recover.</li><li>Coming back after five or more days off doubles that visit’s XP.</li><li>About three in ten workouts hide a surprise bonus.</li><li>Every four good weeks earns a freeze, which saves one missed week. You can hold two.</li></ul>
 <h2>Where the percentiles come from</h2><p><b>Lat pulldown:</b> measured 10-rep results from 1,095 college men aged 18 to 25, grouped by body weight. <a href="https://journal.iusca.org/index.php/Journal/article/download/40/101/293">International Journal of Strength and Conditioning</a>, CC BY 4.0.</p><p><b>The other six:</b> estimates from <a href="https://liftcodex.com/strength-standards">LiftCodex</a>, CC BY-NC 4.0. Its tables were adapted here by filling in between body weights and percentiles. LiftCodex does not name its sources, so treat these as a guide. They use men’s tables and do not adjust for age.</p><p>For the shoulder press, LiftCodex does not say if its weights are for one dumbbell or both. This app assumes both.</p><p>Machines differ between brands, so the same number can feel heavier or lighter elsewhere. This is not medical advice. Stop any lift that hurts.</p></div>`;
 const chart=c=>{const s=$('#chart');if(!s)return;const h=(c.r.hist[pick]??[]).slice(-30),W=s.clientWidth||320,H=190;s.setAttribute('viewBox',`0 0 ${W} ${H}`);
  if(!h.length){s.innerHTML=`<text x="${W/2}" y="95" text-anchor="middle" fill="var(--soft)" font-size="15">No sets logged for this lift yet</text>`;return}
@@ -242,7 +250,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='ok'||a==='miss'){const v=num(inp.value);if(!(v>0&&v<=(l.cap??1500))){inp.value='';inp.placeholder='0';inp.focus();note(l.cap&&v>l.cap?`Your gym’s dumbbells stop at ${l.cap} lb.`:'Enter the weight you lifted first.');return}
   note('');const c=calc();put({...cur()?.lifts,[id]:{w:v,ok:a==='ok'}});const n=calc();render(true);if(a==='ok')party(c.k,n.k,id);return}
  if(a==='undo'){const x={...cur().lifts};setW(id,+x[id].w);delete x[id];if(Object.keys(x).length)put(x);else save('w-'+today,null);render(true);return}
- if(a==='finish'||a==='reopen'){save('w-'+today,{...cur(),done:a==='finish'});const o=nearest(calc());save('next',{text:o?`${o.n.gap} lb to ${E.tname(o.n.k)} on ${o.l.name.toLowerCase()}`:''});bubble();render(true);scrollTo(0,0);return}
+ if(a==='finish'||a==='reopen'){save('w-'+today,{...cur(),done:a==='finish'});const o=nearest(calc());save('next',{text:o?`${E.tname(o.n.k)} on ${o.l.name.toLowerCase()} at ${o.n.w} lb`:''});bubble();render(true);scrollTo(0,0);return}
  if(a==='del'){const d=b.dataset.d;if(arm===d){arm=null;save('w-'+d,null)}else arm=d;render(true);return}
  if(a==='connect'){const c={repo:$('#repo').value.trim(),token:$('#token').value.trim()||cfg?.token},t=x=>{const e=$('#csaved');if(e)e.textContent=x};if(!/^[\w.-]+\/[\w.-]+$/.test(c.repo)||!c.token)return t('Enter the repo as owner/name, and a token.');t('Checking...');
   gh(c,'').then(async x=>{if(!x)throw Error('GitHub can’t find that repo with this token.');if(!x.private)throw Error('That repo is public. Use a private one for your workouts.');if(x.permissions&&!x.permissions.push)throw Error('This token can only read. Give it Contents: Read and write.');cfg=c;ls.set('cfg',c);await flush();render(true);t('Connected. Your workouts now sync.')}).catch(e=>t(e.status===401?'GitHub refused that token.':e.message==='Load failed'||e.message==='Failed to fetch'?'Can’t reach GitHub right now.':e.message));return}
