@@ -109,7 +109,7 @@ const pct=(id,w,bw)=>{const l=byId[id];return interp(row(T[id],bw),[20,40,60,80,
 const tier=p=>{let k=0;TIERS.forEach((t,i)=>{if(p>=t[0]-1e-9)k=i});return k};
 const tname=k=>TIERS[k][1]+(TIERS[k][2]?' '+['','I','II','III'][TIERS[k][2]]:'');
 const need=(id,k,bw)=>{for(let w=5;w<=1500;w+=5)if(pct(id,w,bw)>=TIERS[k][0]-1e-9)return w;return null};
-const first=(id,bw)=>{let w=5;while(pct(id,w+5,bw)<20)w+=5;const light=Math.max(5,Math.round(w*.75/5)*5);let b=5;while(b+5<=light&&pct(id,b+5,bw)<TIERS[1][0])b+=5;return b}; // the first suggestion is Bronze III
+const first=(id,bw)=>need(id,2,bw); // the first suggestion is the lightest weight that ranks Bronze I
 // Days are whole numbers, so clocks and time zones cannot shift them.
 const dn=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
 const wk=n=>n-((n+3)%7);                                // the Monday of day n (day 0 was a Thursday)
@@ -177,7 +177,7 @@ const save=(id,v)=>{pend[id]=v;ls.set('pend',pend);flush()};
 const cur=()=>works()['w-'+today];
 const nice=(d,o={weekday:'short',month:'short',day:'numeric'})=>new Date(E.dn(d)*864e5).toLocaleDateString(undefined,{...o,timeZone:'UTC'});
 const ord=p=>{const n=Math.min(99,Math.max(1,Math.floor(p+1e-9))),s=n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]??'th';return n+s};
-const toNext=(id,c)=>{const l=E.byId[id],k=c.k.lifts[id]?.k??-1;if(k>=12)return null;const t=k<0?1:k+1,w=E.need(id,t,c.p.bw);return!w||w>(l.cap??1500)?null:{w,k:t,gap:w-(c.r.eff[id]??0)}};
+const toNext=(id,c)=>{const l=E.byId[id],k=c.k.lifts[id]?.k??-1;if(k>=12)return null;const t=k<0?3:k+1,w=E.need(id,t,c.p.bw);return!w||w>(l.cap??1500)?null:{w,k:t,gap:w-(c.r.eff[id]??0)}};
 const within=k=>k.k>=12?100:100*(k.p-E.TIERS[k.k][0])/(E.TIERS[k.k+1][0]-E.TIERS[k.k][0]);
 
 const hero=c=>{const a=c.k.all;$('#hbadge').innerHTML=badge(a.k);$('#hrank').textContent=a.left?'Unranked':E.tname(a.k);
@@ -198,7 +198,7 @@ const vToday=c=>{const w=cur(),D=w?.lifts??{},n=Object.keys(D).length,row=c.r.ro
   if(k&&!s&&c.r.now[l.id].v<c.r.now[l.id].w)h+=`<p class="meta">Your ${c.r.now[l.id].w} lb has faded to ${Math.round(c.r.now[l.id].v)} lb. Lift more than that to win ground back.</p>`;
   if(k)h+=`<div class="bar"><i style="width:${within(k)}%"></i></div>`;
   if(s)h+=`<div class="did"><b>${s.ok?'Done':'Missed reps'} at ${+s.w} lb${l.each?' each':''}</b><button data-a="undo" data-l="${l.id}">Undo</button></div>`;
-  else h+=`<div class="wt"><button data-a="less" data-l="${l.id}" aria-label="Less weight">−</button><label><input id="w-${l.id}" inputmode="decimal" autocomplete="off" value="${wt}" aria-label="${l.name} weight in pounds"> lb${l.each?' each':''}</label><button data-a="more" data-l="${l.id}" aria-label="More weight">+</button></div><p class="meta">${last?`Last time: ${last.w} lb, ${last.ok?'all reps':'missed reps'}. `:'A light first try. Change it if you know your weight. '}${nx?`${k?'':'Starts at Bronze III. '}${E.tname(nx.k)} at ${nx.w} lb.`:l.cap&&k?'You have reached your gym’s heaviest dumbbells.':''}</p><p class="meta">${l.tip}</p><div class="act"><button class="go" data-a="ok" data-l="${l.id}">Done, all reps</button><button class="alt" data-a="miss" data-l="${l.id}">Missed</button></div>`;
+  else h+=`<div class="wt"><button data-a="less" data-l="${l.id}" aria-label="Less weight">−</button><label><input id="w-${l.id}" inputmode="decimal" autocomplete="off" value="${wt}" aria-label="${l.name} weight in pounds"> lb${l.each?' each':''}</label><button data-a="more" data-l="${l.id}" aria-label="More weight">+</button></div><p class="meta">${last?`Last time: ${last.w} lb, ${last.ok?'all reps':'missed reps'}. `:'A light first try. Change it if you know your weight. '}${nx?`${k?'':'Starts at Bronze I. '}${E.tname(nx.k)} at ${nx.w} lb.`:l.cap&&k?'You have reached your gym’s heaviest dumbbells.':''}</p><p class="meta">${l.tip}</p><div class="act"><button class="go" data-a="ok" data-l="${l.id}">Done, all reps</button><button class="alt" data-a="miss" data-l="${l.id}">Missed</button></div>`;
   h+='</section>'}
  return h+(n?`<button class="go big" data-a="finish">Finish workout, ${n} of 7 lifts</button>${n<4?'<p class="soft" style="margin-top:8px">A visit counts from four lifts.</p>':''}`:'')};
 const standText=(o,n)=>{const left=E.HOLD-o.age,v=Math.round(o.v);return(v<o.w?`${o.w} lb has faded to ${v} lb`:`${o.w} lb counts in full${left<=5?left>0?`, fades in ${left} day${left===1?'':'s'}`:', fades tomorrow':''}`)+(n?`. Next rank at ${n.w} lb`:'')};
