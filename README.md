@@ -6,5 +6,4 @@ This repo holds no workout data and no tokens. The app keeps your workouts in a 
 
 ## Percentile data
 
-- Lat pulldown: "Establishing Normative Data for 10RM Strength Scores in College-Aged Males", International Journal of Strength and Conditioning, CC BY 4.0.
-- The other six lifts: [LiftCodex](https://liftcodex.com/strength-standards), CC BY-NC 4.0, adapted by filling in between body weights and percentiles. Non-commercial use only.
+- All seven lifts: [LiftCodex](https://liftcodex.com/strength-standards), CC BY-NC 4.0, adapted by filling in between body weights and percentiles. Non-commercial use only.
