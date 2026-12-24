@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rank Up">
 <meta name="theme-color" content="#f58446"><meta name="referrer" content="no-referrer">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="ball-180.png"><link rel="icon" type="image/png" href="ball-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#15110f);--ink:light-dark(#1d130c,#f7efe9);--soft:light-dark(#6a5a4f,#b9a99d);--line:light-dark(#eadfd7,#382d26);--well:light-dark(#f8f1ec,#221b17);--court:light-dark(#f58446,#e0733a);--onc:#1d1008;--go:light-dark(#0b6a6a,#58c9c3);--ongo:light-dark(#fff,#06201f)}
@@ -255,7 +255,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a==='connect'){const c={repo:$('#repo').value.trim(),token:$('#token').value.trim()||cfg?.token},t=x=>{const e=$('#csaved');if(e)e.textContent=x};if(!/^[\w.-]+\/[\w.-]+$/.test(c.repo)||!c.token)return t('Enter the repo as owner/name, and a token.');t('Checking...');
   gh(c,'').then(async x=>{if(!x)throw Error('GitHub can’t find that repo with this token.');if(!x.private)throw Error('That repo is public. Use a private one for your workouts.');if(x.permissions&&!x.permissions.push)throw Error('This token can only read. Give it Contents: Read and write.');cfg=c;ls.set('cfg',c);await flush();render(true);t('Connected. Your workouts now sync.')}).catch(e=>t(e.status===401?'GitHub refused that token.':e.message==='Load failed'||e.message==='Failed to fetch'?'Can’t reach GitHub right now.':e.message));return}
  if(a==='push'){const t=x=>{const e=$('#pstate');if(e)e.textContent=x};if(!canPush()||!cfg)return t(pushState());
-  Notification.requestPermission().then(async p=>{if(p!=='granted')return t(pushState());t('Setting up...');const reg=await subscribe();await reg.showNotification('Rank Up',{body:'Notifications are on. See you on gym day.',icon:'icon-192.png',tag:'gym'});bubble();render(true)}).catch(e=>t('That didn’t work: '+e.message));return}
+  Notification.requestPermission().then(async p=>{if(p!=='granted')return t(pushState());t('Setting up...');const reg=await subscribe();await reg.showNotification('Rank Up',{body:'Notifications are on. See you on gym day.',icon:'ball-192.png',tag:'gym'});bubble();render(true)}).catch(e=>t('That didn’t work: '+e.message));return}
  if(a==='prof'){const w=num($('#bw').value),g=num($('#age').value);if(!(w>=80&&w<=500&&g>=13&&g<=100)){$('#psaved').textContent='Enter a body weight from 80 to 500 lb and an age from 13 to 100.';return}save('profile',{bw:w,age:g});hero(calc());$('#psaved').textContent='Saved. Your ranks are updated.'}});
 document.addEventListener('input',e=>{const m=/^w-(.+)/.exec(e.target.id);if(m){const v=num(e.target.value);if(v>0)setW(m[1],v)}});
 document.addEventListener('change',e=>{if(e.target.id==='pick'){pick=e.target.value;chart(calc())}});
