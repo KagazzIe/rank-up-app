@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Rank Up</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rank Up">
+<meta name="theme-color" content="#f58446"><meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15110f);--ink:light-dark(#1d130c,#f7efe9);--soft:light-dark(#6a5a4f,#b9a99d);--line:light-dark(#eadfd7,#382d26);--well:light-dark(#f8f1ec,#221b17);--court:light-dark(#f58446,#e0733a);--onc:#1d1008;--go:light-dark(#0b6a6a,#58c9c3);--ongo:light-dark(#fff,#06201f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto;padding:0 16px}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.15;font-weight:800;margin:28px 0 12px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.soft{color:var(--soft)}.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--court);color:var(--onc);position:relative;overflow:hidden}
+header>svg.lines{position:absolute;inset:0;width:100%;height:100%;opacity:.6;-webkit-mask:linear-gradient(90deg,#0000 58%,#000 82%);mask:linear-gradient(90deg,#0000 58%,#000 82%)}
+.hero{position:relative;max-width:640px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 16px 20px;display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:12px;align-items:center}
+.hero h1{font-size:42px;line-height:1;font-weight:900;font-stretch:112%;margin:4px 0 8px}
+.hero .badge{width:128px}
+.hero p{font-weight:600;font-size:15px;line-height:1.35}
+#note{background:var(--ink);color:var(--bg);padding:10px 16px;font-size:14px;text-align:center}
+#note:empty{display:none}
+</style>
+<div id="note" role="status"></div>
+<header><svg class="lines" viewBox="0 0 640 200" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="5"><path d="M-40 230 150 28H490L680 230"/><path d="M98 84H542"/><path d="M36 150H604"/></g></svg>
+<div class="hero"><div><p id="hlabel">Overall rank</p><h1 id="hrank">Loading</h1><p id="hsub">Getting your workouts</p></div><div class="badge" id="hbadge"></div></div></header>
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);margin:0 -16px;padding:14px 16px}
+.stats div{padding-right:8px}.stats b{display:block;font-size:22px;font-weight:800;line-height:1.15}.stats span{font-size:13px;color:var(--soft)}
+.pips{display:flex;gap:5px;height:25px;align-items:center}.pips i{width:20px;height:12px;border-radius:3px;background:var(--line)}.pips i.on{background:var(--go)}
+.next{margin-top:16px;background:var(--well);border-radius:12px;padding:12px 14px;font-weight:600}
+.lift{padding:18px 0;border-bottom:1px solid var(--line)}
+.lift .top{display:flex;gap:12px;align-items:center}.lift .top .badge{width:44px;flex:none}
+.lift .none path:first-child,.grow .none path:first-child{fill:var(--well);stroke:var(--line)}.lift .none path:last-child,.grow .none path:last-child{stroke:var(--soft)}
+.lift h3{font-size:19px;font-weight:800;line-height:1.2}.lift .meta{font-size:14px;color:var(--soft)}
+.set{margin-left:auto;text-align:right;font-weight:800;font-size:17px;white-space:nowrap}
+.wt{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;margin:14px 0 8px}
+.wt button{background:var(--well);border-radius:10px;font-size:26px;font-weight:700;line-height:1}
+.wt label{display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-weight:600}
+.wt input{width:92px;border:0;background:none;text-align:right;font-size:28px;font-weight:800;padding:4px 0;outline-offset:0}
+.act{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:10px}
+.go{background:var(--go);color:var(--ongo);border-radius:10px;font-weight:800;min-height:50px;padding:0 14px}
+.alt{border:2px solid var(--line);border-radius:10px;font-weight:700;padding:0 12px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;background:var(--court);transition:width .6s}
+.did{display:flex;align-items:center;gap:10px;margin-top:8px}.did b{font-size:17px}.did button{margin-left:auto;font-weight:700;color:var(--go);padding:0 8px}
+.big{width:100%;margin-top:22px;min-height:56px;font-size:18px}
+.sum{background:var(--court);color:var(--onc);border-radius:16px;padding:20px;margin-top:20px}.sum b{font-size:44px;font-weight:900;line-height:1;display:block;margin:4px 0}.sum li{margin:2px 0}.sum ul{margin:10px 0 0;padding-left:20px;font-weight:600}
+.grow{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}.grow b{font-size:18px;font-weight:800;display:block;line-height:1.2}.grow .pc{font-weight:800;text-align:right}
+.weeks{display:flex;align-items:flex-end;gap:8px;height:150px}.weeks div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:13px}.weeks i{display:block;border-radius:5px 5px 0 0;background:var(--court);min-height:3px}.weeks .now i{background:var(--go)}
+#chart{width:100%;height:190px;display:block}
+select,.field input{width:100%;min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-weight:600}
+.field{display:block;margin-bottom:14px;font-weight:700}.field span{display:block;margin-bottom:4px}
+.hist{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.hist button{color:var(--soft);font-weight:700;padding:0 8px}
+.src p,.src li{font-size:15px;margin-bottom:10px}.src ul{padding-left:20px}.src a{color:var(--go)}
+</style>
+<main id="view"></main>
+<style>
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;max-width:160px;text-align:center;padding:19px 4px;font-weight:700;font-size:15px;color:var(--soft);text-decoration:none;border-top:4px solid transparent;margin-top:-1px}
+nav a[aria-current]{color:var(--ink);border-color:var(--court)}
+#up{position:fixed;inset:0;background:var(--court);color:var(--onc);z-index:9;display:grid;place-items:center;text-align:center;padding:24px;overflow:hidden}
+#up[hidden]{display:none}#up .in{position:relative;max-width:420px;width:100%}
+#up .badge{width:210px;margin:0 auto 14px;animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
+#up h2{font-size:46px;font-weight:900;line-height:1;margin:0 0 8px}#up p{font-size:18px;font-weight:600}
+#up ul{list-style:none;padding:0;margin:14px 0 0;font-weight:700}
+#up .go{background:var(--onc);color:#fff;width:100%;margin-top:26px}
+#up .rays{position:absolute;left:50%;top:38%;width:1400px;height:1400px;margin:-700px;animation:spin 40s linear infinite;background:repeating-conic-gradient(#ffffff4d 0 9deg,transparent 9deg 24deg)}
+@keyframes pop{from{transform:scale(.2) rotate(-25deg);opacity:0}}@keyframes spin{to{transform:rotate(1turn)}}
+</style>
+<nav aria-label="Sections"><a href="#today">Today</a><a href="#ranks">Ranks</a><a href="#progress">Progress</a><a href="#profile">Profile</a></nav>
+<div id="up" role="dialog" aria-modal="true" aria-labelledby="upt" hidden><div class="rays"></div><div class="in" id="upin"></div></div>
+<script id="engine">
+// ---------- Engine: data and maths, no DOM ----------
+const E=(()=>{
+// LiftCodex 1RM tables, men, lb. Rows: body weight, then the 20th, 40th, 60th, 80th and 95th percentile. CC BY-NC 4.0.
+const T={
+press:[[132,112,187,269,368,470],[148,132,214,306,412,525],[165,150,245,337,439,551],[181,165,269,375,487,606],[198,165,269,375,487,606],[220,176,289,401,525,657],[242,187,306,432,562,701]],
+ext:[[132,37,62,88,119,152],[148,42,68,99,134,170],[165,49,79,110,141,179],[181,53,88,121,159,196],[198,53,88,121,159,196],[220,57,93,130,170,212],[242,62,99,139,183,227]],
+curl:[[132,31,53,77,104,132],[148,37,60,86,117,148],[165,42,68,95,123,157],[181,46,77,106,137,172],[198,46,77,106,137,172],[220,51,82,112,148,185],[242,53,86,121,159,198]],
+chest:[[132,57,97,139,190,243],[148,68,110,159,214,271],[165,77,126,174,227,284],[181,86,139,194,251,315],[198,86,139,194,251,315],[220,90,150,207,271,340],[242,97,159,223,291,364]],
+tri:[[132,24,42,60,82,106],[148,29,49,68,93,117],[165,33,55,75,97,123],[181,37,60,84,108,137],[198,37,60,84,108,137],[220,40,64,90,117,148],[242,42,68,97,126,157]]};
+T.shoulder=T.curl; // LiftCodex publishes the same values for both lifts
+// Lat pulldown 10-rep max, 1,095 college men aged 18 to 25, before training. CC BY 4.0. Columns by body weight.
+const LP=[5,10,20,30,40,50,60,70,80,90,95],LT=[135,150,165,190,210,240,270,1e9],L=[[70,80,90,100,104,110,113,120,120,130,134.5],[80,90,100,110,110,110,120,120,130,140,158],[90,100,100,110,120,120,130,140,140,160,160],[100,100,110,120,120,130,140,140,150,160,170],[100,107,120,130,130,140,140,150,160,170,200],[100,106,120,120,130,140,150,150,160,180,200],[100,110,120,120,130,130,140,160,160,180,189],[100,110,120,130,140,150,150,150,163,173,200]];
+const LIFTS=[
+{id:'press',name:'Leg press',reps:8,step:10,tip:'Push through your whole foot. Stop just before your knees lock.'},
+{id:'ext',name:'Leg extension',reps:12,step:5,tip:'Lift smoothly and take two seconds on the way down.'},
+{id:'curl',name:'Leg curl',reps:10,step:5,tip:'Keep your hips down on the pad.'},
+{id:'chest',name:'Chest press',reps:8,step:5,tip:'Set the handles level with mid-chest.'},
+{id:'lat',name:'Lat pulldown',reps:10,step:5,tip:'Pull to your upper chest without leaning far back.'},
+{id:'shoulder',name:'Dumbbell shoulder press',reps:10,step:5,cap:50,each:true,tip:'Enter one dumbbell. Stop if your shoulder feels loose.'},
+{id:'tri',name:'Triceps pushdown',reps:12,step:5,tip:'Keep your elbows by your sides.'}];
+const GROUPS=[{id:'jump',name:'Jump',lifts:['press','ext','curl']},{id:'setting',name:'Setting',lifts:['shoulder','tri','press']},{id:'hitting',name:'Hitting',lifts:['lat','tri','press','curl']},{id:'upper',name:'Upper Body',lifts:['chest','shoulder','lat','tri']}];
+const TIERS=[[0,'Bronze',3],[7,'Bronze',2],[14,'Bronze',1],[20,'Silver',3],[30,'Silver',2],[40,'Silver',1],[50,'Gold',3],[60,'Gold',2],[70,'Gold',1],[80,'Platinum',3],[85,'Platinum',2],[90,'Platinum',1],[95,'Diamond',0]];
+const byId=Object.fromEntries(LIFTS.map(l=>[l.id,l]));
+const interp=(xs,ps,x)=>{if(x<=0)return 0;const n=xs.length;if(x<xs[0])return ps[0]*x/xs[0];
+ let k=0;for(let i=0;i<n;i++)if(x>=xs[i])k=i;           // ties count as the higher percentile
+ if(k===n-1)return 99.9-(99.9-ps[k])*Math.exp(-6*(x/xs[k]-1));
+ return ps[k]+(ps[k+1]-ps[k])*(x-xs[k])/(xs[k+1]-xs[k])};
+const row=(t,bw)=>{if(bw<=t[0][0])return t[0].slice(1);for(let i=1;i<t.length;i++)if(bw<=t[i][0]){const a=t[i-1],b=t[i],f=(bw-a[0])/(b[0]-a[0]);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*f)}return t[t.length-1].slice(1)};
+const max1=(l,w)=>w*(l.each?2:1)*(1+l.reps/30);
+const pct=(id,w,bw)=>{const l=byId[id];return id==='lat'?interp(L[LT.findIndex(m=>bw<=m)],LP,w):interp(row(T[id],bw),[20,40,60,80,95],max1(l,w))};
+const tier=p=>{let k=0;TIERS.forEach((t,i)=>{if(p>=t[0]-1e-9)k=i});return k};
+const tname=k=>TIERS[k][1]+(TIERS[k][2]?' '+['','I','II','III'][TIERS[k][2]]:'');
+const need=(id,k,bw)=>{for(let w=5;w<=1500;w+=5)if(pct(id,w,bw)>=TIERS[k][0]-1e-9)return w;return null};
+const first=(id,bw)=>{let w=5;while(pct(id,w+5,bw)<20)w+=5;return Math.max(5,Math.round(w*.75/5)*5)};
+// Days are whole numbers, so clocks and time zones cannot shift them.
+const dn=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const wk=n=>n-((n+3)%7);                                // the Monday of day n (day 0 was a Thursday)
+const replay=(ws,today)=>{
+ const list=Object.values(ws).filter(w=>w&&/^\d{4}-\d\d-\d\d$/.test(w.day)&&w.lifts).sort((a,b)=>a.day<b.day?-1:1),T0=dn(today);
+ const best={},last={},hist={},weeks={},rows=[];let prev=null,xp=0;
+ for(const w of list){const d=dn(w.day),fin=w.done||d<T0,ids=LIFTS.map(l=>l.id).filter(i=>w.lifts[i]);
+  for(const i of ids){const s=w.lifts[i];(hist[i]??=[]).push({day:w.day,w:+s.w,ok:!!s.ok});last[i]={w:+s.w,ok:!!s.ok,day:w.day};if(s.ok&&+s.w>(best[i]??0))best[i]=+s.w}
+  const r={day:w.day,n:ids.length,ok:ids.filter(i=>w.lifts[i].ok).length,xp:0,why:[],visit:false,fin};
+  if(fin&&ids.length>=4){r.visit=true;const k=wk(d),W=weeks[k]??={n:0,xp:0};W.n++;
+   if(W.n<=3){let x=r.ok*10+(r.n-r.ok)*5;r.why.push(`${x} XP for ${r.n} lifts`);if(r.n===LIFTS.length){x+=30;r.why.push('30 XP for doing all seven')}
+    if(w.lucky){const b=Math.round(x/2);x+=b;r.why.push(`${b} XP surprise bonus`)}
+    if(prev!==null&&d-prev>=5){r.why.push(`${x} XP comeback bonus`);x*=2;r.back=true}
+    r.xp=x;W.xp+=x;xp+=x}else r.why.push('XP is capped at three visits a week');
+   prev=d}
+  else if(fin&&r.n)r.why.push('Do at least four lifts for a visit to count');
+  rows.push(r)}
+ // Streak: three visits a week. The first week is free. A freeze comes every four good weeks.
+ const cur=wk(T0),ks=Object.keys(weeks).map(Number);let streak=0,frz=0,used=false;
+ if(ks.length)for(let k=Math.min(...ks);k<=cur;k+=7){const good=(weeks[k]?.n??0)>=3;
+  if(good){streak++;if(streak%4===0)frz=Math.min(2,frz+1)}else if(k===cur||k===Math.min(...ks));else if(streak&&frz){frz--;used=k===cur-7}else streak=0}
+ let lv=1;while(xp>=75*lv*(lv+1))lv++;
+ return{best,last,hist,weeks,rows,xp,lv,lvFrom:75*lv*(lv-1),lvTo:75*lv*(lv+1),streak,frz,used,cur,week:weeks[cur]??{n:0,xp:0},prev}};
+const ranks=(best,bw)=>{const lifts={};for(const l of LIFTS)if(best[l.id]){const p=pct(l.id,best[l.id],bw);lifts[l.id]={p,k:tier(p)}}
+ const avg=ids=>{const h=ids.filter(i=>lifts[i]);if(h.length<ids.length)return{left:ids.length-h.length};const p=h.reduce((s,i)=>s+lifts[i].p,0)/h.length;return{p,k:tier(p),left:0}};
+ return{lifts,groups:Object.fromEntries(GROUPS.map(g=>[g.id,avg(g.lifts)])),all:avg(LIFTS.map(l=>l.id))}};
+const plan=(id,last,bw)=>last[id]?Math.min(byId[id].cap??1500,last[id].w+(last[id].ok?byId[id].step:0)):first(id,bw);
+return{LIFTS,GROUPS,TIERS,byId,pct,tier,tname,need,first,dn,wk,replay,ranks,plan}})();
+</script>
+<script>
+{
+const $=s=>document.querySelector(s),view=$('#view'),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const local=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const ls={get(k,f){try{return JSON.parse(localStorage.getItem('rankup:'+k))??f}catch{return f}},set(k,v){try{localStorage.setItem('rankup:'+k,JSON.stringify(v))}catch{}}};
+const COL={Bronze:['#b5672f','#7d3f16'],Silver:['#c3ccd4','#7f8b96'],Gold:['#ffd04a','#b98200'],Platinum:['#7fe0d8','#24837d'],Diamond:['#a9ccff','#3b6fd1']};
+const badge=k=>{const u=k==null,[n,d]=u?['',0]:[E.TIERS[k][1],E.TIERS[k][2]],[a,b]=u?['#fff6','#1d100855']:COL[n];
+ const marks=u?'<path d="M38 62h24" stroke="#1d1008" stroke-width="7" stroke-linecap="round" opacity=".5"/>':d?Array.from({length:4-d},(_,i)=>`<path d="M30 ${74-i*15} 50 ${60-i*15} 70 ${74-i*15}" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>`).join(''):'<path d="M50 28 72 52 50 82 28 52Z" fill="#fff"/><path d="M28 52H72M50 28 42 52 50 82 58 52Z" fill="none" stroke="#3b6fd1" stroke-width="3"/>';
+ return`<svg class="${u?'none':''}" viewBox="0 0 100 112" role="img" aria-label="${u?'No rank yet':E.tname(k)}"><path d="M50 4 94 18V60C94 86 72 101 50 109 28 101 6 86 6 60V18Z" fill="${a}" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M50 13 86 25V60C86 81 68 94 50 101Z" fill="${b}" opacity="${u?0:.35}"/>${marks}</svg>`};
+let docs=ls.get('last',{}),pend=ls.get('pend',{}),edits=ls.get('edits',{}),ready=false,mode='live',busy=false,cfg=ls.get('cfg',null),today=local(),pick='press',arm=null,queued=false;
+const tabs=['today','ranks','progress','profile'];
+const all=()=>{const o={...docs};for(const k in pend)if(pend[k]===null)delete o[k];else o[k]=pend[k];return o};
+const prof=()=>({bw:160,age:25,...all().profile});
+const works=()=>Object.fromEntries(Object.entries(all()).filter(([k])=>k.startsWith('w-')));
+const calc=()=>{const p=prof(),r=E.replay(works(),today);return{p,r,k:E.ranks(r.best,p.bw)}};
+const note=t=>{$('#note').textContent=t};
+// ---------- Sync: one JSON file, data.json, in the private repo. Changes wait in "pend" until GitHub has them. ----------
+const b64={en:t=>{let b='';for(const x of new TextEncoder().encode(t))b+=String.fromCharCode(x);return btoa(b)},de:t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)))};
+const gh=async(c,path,body)=>{const r=await fetch(`https://api.github.com/repos/${c.repo}${path}`,{method:body?'PUT':'GET',cache:'no-store',headers:{Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:body&&JSON.stringify(body)});
+ if(r.status===404&&!body)return null;if(!r.ok)throw Object.assign(Error((await r.json().catch(()=>({}))).message||'GitHub error '+r.status),{status:r.status});return r.json()};
+const readFile=async(c,f)=>{const x=await gh(c,'/contents/'+f);if(!x)return{data:null};const t=x.encoding==='base64'&&x.content?x.content:(await gh(c,'/git/blobs/'+x.sha)).content;return{data:JSON.parse(b64.de(t)),sha:x.sha}};
+const writeFile=(c,f,data,sha,message)=>gh(c,'/contents/'+f,{message,content:b64.en(JSON.stringify(data,null,1)+'\n'),...(sha?{sha}:{})});
+const flush=async()=>{if(busy||!cfg)return;busy=true;try{for(let n=0;n<4;n++){const now={...pend},ids=Object.keys(now),f=await readFile(cfg,'data.json'),d={...f.data};
+   for(const k of ids)if(now[k]===null)delete d[k];else d[k]=now[k];
+   if(ids.length)try{await writeFile(cfg,'data.json',d,f.sha,'Update workouts')}catch(e){if(e.status===409||e.status===422)continue;throw e}
+   docs=d;ready=true;for(const k of ids)if(pend[k]===now[k])delete pend[k];ls.set('pend',pend);ls.set('last',docs);if(!Object.keys(pend).length)break}
+  note('');render();bubble()}
+ catch(e){note(e.status===401?'GitHub refused the token. Enter a new one under Profile.':e.status===403||e.status===404?'The token can’t write to your data repo. Check it under Profile.':Object.keys(pend).length?'Offline. Your workout is saved on this phone and will sync later.':'')}finally{busy=false}};
+const save=(id,v)=>{pend[id]=v;ls.set('pend',pend);flush()};
+const cur=()=>works()['w-'+today];
+const nice=(d,o={weekday:'short',month:'short',day:'numeric'})=>new Date(E.dn(d)*864e5).toLocaleDateString(undefined,{...o,timeZone:'UTC'});
+const ord=p=>{const n=Math.min(99,Math.max(1,Math.floor(p+1e-9))),s=n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]??'th';return n+s};
+const toNext=(id,c)=>{const l=E.byId[id],k=c.k.lifts[id]?.k??-1;if(k>=12)return null;const t=k<0?3:k+1,w=E.need(id,t,c.p.bw);return!w||w>(l.cap??1500)?null:{w,k:t,gap:w-(c.r.best[id]??0)}};
+const within=k=>k.k>=12?100:100*(k.p-E.TIERS[k.k][0])/(E.TIERS[k.k+1][0]-E.TIERS[k.k][0]);
+
+const hero=c=>{const a=c.k.all;$('#hbadge').innerHTML=badge(a.k);$('#hrank').textContent=a.left?'Unranked':E.tname(a.k);
+ $('#hsub').textContent=a.left?`Log ${a.left===7?'all seven lifts':a.left+' more lift'+(a.left>1?'s':'')} to unlock your overall rank`:`Stronger than about ${Math.min(99,Math.floor(a.p))}% of the comparison group`};
+const stats=c=>`<div class="stats"><div><div class="pips" role="img" aria-label="${c.r.week.n} of 3 visits">${[0,1,2].map(i=>`<i class="${i<c.r.week.n?'on':''}"></i>`).join('')}</div><span>visits this week</span></div><div><b class="num">${c.r.streak} wk</b><span>streak, ${c.r.frz} freeze${c.r.frz===1?'':'s'}</span></div><div><b class="num">Level ${c.r.lv}</b><span>${(c.r.lvTo-c.r.xp).toLocaleString()} XP to next</span></div></div>`;
+const nearest=c=>E.LIFTS.filter(l=>c.r.best[l.id]).map(l=>({l,n:toNext(l.id,c)})).filter(x=>x.n).sort((a,b)=>a.n.gap/c.r.best[a.l.id]-b.n.gap/c.r.best[b.l.id])[0];
+const near=c=>{const o=nearest(c);return o?`<p class="next">Closest rank-up: ${o.n.gap} lb to ${E.tname(o.n.k)} on ${o.l.name.toLowerCase()}</p>`:'<p class="next">Start light today. Every lift you finish unlocks its first rank.</p>'};
+const GYM=[1,3,5]; // Monday, Wednesday, Friday
+const gymDay=n=>GYM.includes((n+4)%7),nextGym=()=>{let n=E.dn(today)+1;while(!gymDay(n))n++;return new Date(n*864e5).toLocaleDateString(undefined,{weekday:'long',timeZone:'UTC'})};
+const vToday=c=>{const w=cur(),D=w?.lifts??{},n=Object.keys(D).length,row=c.r.rows.find(r=>r.day===today),yest=c.r.prev!==null&&E.dn(today)-c.r.prev===1;
+ let h=stats(c)+near(c);
+ if(w?.done){return h+`<div class="sum"><p>Workout finished</p><b class="num">+${row.xp} XP</b><ul>${row.why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><p class="soft" style="margin-top:14px">${c.r.week.n>=3?'That is three visits, so your streak is safe. Rest up until Monday.':c.r.rows.length&&E.wk(E.dn(c.r.rows[0].day))===c.r.cur?'Good start. This first week is free, and from Monday three visits a week build your streak.':`${3-c.r.week.n} more visit${c.r.week.n===2?'':'s'} this week keeps your streak going.`} Next gym day: ${nextGym()}.</p><button class="alt big" data-a="reopen">Reopen today's workout</button>`}
+ if(!n)h+=`<p class="soft" style="margin-top:12px">${gymDay(E.dn(today))?'Today is a gym day.':`Today is a rest day. Your next gym day is ${nextGym()}.${yest?'':' You can still train today if it suits you better.'}`}</p>`;
+ if(c.r.used)h+='<p class="soft" style="margin-top:12px">A freeze saved your streak last week.</p>';
+ h+='<h2>Today’s lifts</h2><p class="soft">Do 2 sets of each, after one easy warm-up set. Tap Done when you hit every rep in both.</p>';
+ for(const l of E.LIFTS){const k=c.k.lifts[l.id],s=D[l.id],last=c.r.hist[l.id]?.filter(x=>x.day!==today).at(-1),wt=edits[l.id]?.day===today?edits[l.id].w:E.plan(l.id,Object.fromEntries(last?[[l.id,last]]:[]),c.p.bw),nx=toNext(l.id,c);
+  h+=`<section class="lift"><div class="top"><div class="badge">${badge(k?.k)}</div><div><h3>${l.name}</h3><p class="meta">${k?E.tname(k.k)+', '+ord(k.p)+' percentile':'No rank yet'}</p></div><div class="set">2 × ${l.reps}</div></div>`;
+  if(k)h+=`<div class="bar"><i style="width:${within(k)}%"></i></div>`;
+  if(s)h+=`<div class="did"><b>${s.ok?'Done':'Missed reps'} at ${+s.w} lb${l.each?' each':''}</b><button data-a="undo" data-l="${l.id}">Undo</button></div>`;
+  else h+=`<div class="wt"><button data-a="less" data-l="${l.id}" aria-label="Less weight">−</button><label><input id="w-${l.id}" inputmode="decimal" autocomplete="off" value="${wt}" aria-label="${l.name} weight in pounds"> lb${l.each?' each':''}</label><button data-a="more" data-l="${l.id}" aria-label="More weight">+</button></div><p class="meta">${last?`Last time: ${last.w} lb, ${last.ok?'all reps':'missed reps'}. `:'A light first try. Change it if you know your weight. '}${nx?`${E.tname(nx.k)} at ${nx.w} lb.`:l.cap&&k?'You have reached your gym’s heaviest dumbbells.':''}</p><p class="meta">${l.tip}</p><div class="act"><button class="go" data-a="ok" data-l="${l.id}">Done, all reps</button><button class="alt" data-a="miss" data-l="${l.id}">Missed</button></div>`;
+  h+='</section>'}
+ return h+(n?`<button class="go big" data-a="finish">Finish workout, ${n} of 7 lifts</button>${n<4?'<p class="soft" style="margin-top:8px">A visit counts from four lifts.</p>':''}`:'')};
+const grow=(name,sub,k,left)=>`<div class="grow"><div>${badge(k?.k)}</div><div><b>${name}</b><span class="soft" style="font-size:14px">${sub}</span>${k?.p!=null?`<div class="bar"><i style="width:${within(k)}%"></i></div>`:''}</div><div class="pc">${k?.p!=null?E.tname(k.k)+`<br><span class="soft" style="font-weight:600;font-size:14px">${ord(k.p)}</span>`:`<span class="soft">${left} to go</span>`}</div></div>`;
+const vRanks=c=>`${stats(c)}<h2>Groups</h2>${E.GROUPS.map(g=>grow(g.name,g.lifts.map(i=>E.byId[i].name.replace('Dumbbell s','S')).join(', '),c.k.groups[g.id],c.k.groups[g.id].left+(c.k.groups[g.id].left===1?' lift':' lifts'))).join('')}<h2>Lifts</h2>${E.LIFTS.map(l=>{const k=c.k.lifts[l.id],n=toNext(l.id,c);return grow(l.name,k?`Best ${c.r.best[l.id]} lb × ${l.reps}${n?`. Next at ${n.w} lb`:''}`:'Not logged yet',k,'1 lift')}).join('')}<h2>Rank ladder</h2><p>Bronze is below the 20th percentile, Silver starts at the 20th, Gold at the 50th, Platinum at the 80th and Diamond at the 95th. Each has three steps except Diamond.</p>`;
+const vProg=c=>{const ks=Array.from({length:8},(_,i)=>c.r.cur-49+i*7),mx=Math.max(100,...ks.map(k=>c.r.weeks[k]?.xp??0)),past=Object.entries(c.r.weeks).filter(([k])=>+k<c.r.cur).map(([,w])=>w.xp),bw=past.length?Math.max(...past):0,x=c.r.week.xp;
+ return`${stats(c)}<h2>You against past you</h2><p>${!bw?'Finish this week and you will have a score to beat.':x>bw?`New best week: ${x} XP, beating ${bw}.`:`${x} XP this week. Your best week is ${bw}, so ${bw-x+1} more beats it.`}</p><div class="weeks" style="margin-top:16px">${ks.map((k,i)=>{const v=c.r.weeks[k]?.xp??0;return`<div class="${i===7?'now':''}"><span class="num">${v||''}</span><i style="height:${v/mx*100}px"></i><span class="soft">${i===7?'Now':new Date(k*864e5).toLocaleDateString(undefined,{month:'numeric',day:'numeric',timeZone:'UTC'})}</span></div>`}).join('')}</div>
+ <h2>Weight over time</h2><select id="pick" aria-label="Lift">${E.LIFTS.map(l=>`<option value="${l.id}"${l.id===pick?' selected':''}>${l.name}</option>`).join('')}</select><svg id="chart" role="img" aria-label="Weight lifted over time"></svg>
+ <h2>Workouts</h2>${c.r.rows.length?[...c.r.rows].reverse().slice(0,40).map(r=>`<div class="hist"><div><b>${nice(r.day)}</b><br><span class="soft">${r.n} lift${r.n===1?'':'s'}, ${r.fin?r.xp+' XP':'in progress'}</span></div><button data-a="del" data-d="${r.day}">${arm===r.day?'Tap again to delete':'Delete'}</button></div>`).join(''):'<p class="soft">Your finished workouts will be listed here.</p>'}`};
+const vProf=c=>`<h2>About you</h2><label class="field"><span>Body weight (lb)</span><input id="bw" inputmode="decimal" autocomplete="off" value="${+c.p.bw}"></label><label class="field"><span>Age</span><input id="age" inputmode="numeric" autocomplete="off" value="${+c.p.age}"></label><button class="go" data-a="prof" style="width:100%">Save</button><p class="soft" id="psaved" style="margin-top:8px;min-height:24px">Changing your body weight updates every rank.</p>
+<h2>Sync</h2><p>${cfg?`Connected to <b>${esc(cfg.repo)}</b>.`:'Not connected yet. Workouts are only saved on this phone.'}</p>
+<label class="field" style="margin-top:12px"><span>Private data repo</span><input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/rank-up-data" value="${esc(cfg?.repo??guess())}"></label><label class="field"><span>Access token</span><input id="token" type="password" autocomplete="off" placeholder="${cfg?'Saved. Enter a new one to replace it':'github_pat_...'}"></label><button class="go" data-a="connect" style="width:100%">Connect</button><p class="soft" id="csaved" role="status" style="margin-top:8px;min-height:24px">The token stays on this phone.</p>
+<h2>Notifications</h2><p id="pstate">${esc(pushState())}</p><button class="go" data-a="push" style="width:100%;margin-top:12px">${ls.get('pushed',false)?'Set up again':'Turn on notifications'}</button><p class="soft" style="margin-top:8px">Gym days are Monday, Wednesday and Friday. You get one alert in the morning with the red bubble, and one in the evening if you haven’t finished. Finishing a workout clears the bubble.</p>
+<div class="src"><h2>How XP and streaks work</h2><ul><li>10 XP for each finished lift, 5 if you miss reps, and 30 more for all seven.</li><li>Your gym days are Monday, Wednesday and Friday. Any three days still count.</li><li>Three visits a week earn XP and keep your streak. Extra visits earn none, so you can recover.</li><li>Coming back after five or more days off doubles that visit’s XP.</li><li>About three in ten workouts hide a surprise bonus.</li><li>Every four good weeks earns a freeze, which saves one missed week. You can hold two.</li></ul>
+<h2>Where the percentiles come from</h2><p><b>Lat pulldown:</b> measured 10-rep results from 1,095 college men aged 18 to 25, grouped by body weight. <a href="https://journal.iusca.org/index.php/Journal/article/download/40/101/293">International Journal of Strength and Conditioning</a>, CC BY 4.0.</p><p><b>The other six:</b> estimates from <a href="https://liftcodex.com/strength-standards">LiftCodex</a>, CC BY-NC 4.0. Its tables were adapted here by filling in between body weights and percentiles. LiftCodex does not name its sources, so treat these as a guide. They use men’s tables and do not adjust for age.</p><p>For the shoulder press, LiftCodex does not say if its weights are for one dumbbell or both. This app assumes both.</p><p>Machines differ between brands, so the same number can feel heavier or lighter elsewhere. This is not medical advice. Stop any lift that hurts.</p></div>`;
+const chart=c=>{const s=$('#chart');if(!s)return;const h=(c.r.hist[pick]??[]).slice(-30),W=s.clientWidth||320,H=190;s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ if(!h.length){s.innerHTML=`<text x="${W/2}" y="95" text-anchor="middle" fill="var(--soft)" font-size="15">No sets logged for this lift yet</text>`;return}
+ const v=h.map(x=>x.w),lo=Math.min(...v)-5,hi=Math.max(...v)+5,X=i=>h.length===1?W/2:44+i*(W-64)/(h.length-1),Y=w=>158-(w-lo)/(hi-lo)*130;
+ s.innerHTML=`<path d="M44 158H${W-10}" stroke="var(--line)" stroke-width="2"/><text x="36" y="${Y(hi-5)+5}" text-anchor="end" font-size="13" fill="var(--soft)">${hi-5}</text>${hi-lo>10?`<text x="36" y="${Y(lo+5)+5}" text-anchor="end" font-size="13" fill="var(--soft)">${lo+5}</text>`:''}<path d="${h.map((x,i)=>(i?'L':'M')+X(i)+' '+Y(x.w)).join('')}" fill="none" stroke="var(--go)" stroke-width="3"/>${h.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.w)}" r="5" fill="${x.ok?'var(--go)':'var(--bg)'}" stroke="var(--go)" stroke-width="3"/>`).join('')}<text x="44" y="182" font-size="13" fill="var(--soft)">${nice(h[0].day,{month:'short',day:'numeric'})}</text>${h.length>1?`<text x="${W-10}" y="182" text-anchor="end" font-size="13" fill="var(--soft)">${nice(h.at(-1).day,{month:'short',day:'numeric'})}</text>`:''}`};
+const tab=()=>{const t=location.hash.slice(1);return tabs.includes(t)?t:'today'};
+const render=force=>{if(mode==='load')return;if(!force&&document.activeElement?.tagName==='INPUT'){queued=true;return}queued=false;
+ const c=calc(),t=tab();hero(c);view.innerHTML={today:vToday,ranks:vRanks,progress:vProg,profile:vProf}[t](c);
+ document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(t==='progress')chart(c)};
+
+// ---------- Red bubble and push ----------
+const guess=()=>{const m=/^([\w-]+)\.github\.io$/.exec(location.hostname);return m?m[1]+'/rank-up-data':''};
+const finished=()=>!!calc().r.rows.find(x=>x.day===today&&x.visit&&cur()?.done);
+const bubble=()=>{try{gymDay(E.dn(today))&&!finished()?navigator.setAppBadge?.(1)?.catch(()=>{}):navigator.clearAppBadge?.()?.catch(()=>{});if(finished()||!gymDay(E.dn(today)))navigator.serviceWorker?.ready.then(r=>r.getNotifications()).then(l=>l.forEach(n=>n.close())).catch(()=>{})}catch{}};
+const canPush=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
+const pushState=()=>!canPush()?'Add Rank Up to your Home Screen and open it from there. Notifications only work that way.':!cfg?'Connect your data repo first.':Notification.permission==='denied'?'Notifications are blocked. Allow them for Rank Up in iPhone Settings.':ls.get('pushed',false)&&Notification.permission==='granted'?'Notifications are on.':'Notifications are off.';
+const url64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unurl=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+// push.json in the private repo holds this phone's address for alerts and the key that signs them.
+const subscribe=async()=>{const reg=await navigator.serviceWorker.ready,f=await readFile(cfg,'push.json');let keys=f.data?.keys;
+ if(!keys){const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);keys={publicKey:url64(await crypto.subtle.exportKey('raw',k.publicKey)),privateKey:(await crypto.subtle.exportKey('jwk',k.privateKey)).d}}
+ let sub=await reg.pushManager.getSubscription();const same=sub?.options?.applicationServerKey&&url64(sub.options.applicationServerKey)===keys.publicKey;if(sub&&!same){await sub.unsubscribe();sub=null}
+ sub??=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unurl(keys.publicKey)});const j=sub.toJSON(),want={keys,subscription:{endpoint:j.endpoint,keys:j.keys},site:location.origin+location.pathname};
+ if(JSON.stringify(f.data)!==JSON.stringify(want))await writeFile(cfg,'push.json',want,f.sha,'Update notification address');ls.set('pushed',true);return reg};
+const party=(b,a,id)=>{const ev=[],x=(n,o,q)=>{if(q?.k!=null&&(o?.k==null||q.k>o.k))ev.push({n,k:q.k,fresh:o?.k==null})};
+ x('Overall',b.all,a.all);E.GROUPS.forEach(g=>x(g.name,b.groups[g.id],a.groups[g.id]));x(E.byId[id].name,b.lifts[id],a.lifts[id]);if(!ev.length)return;
+ const m=ev[0];$('#upin').innerHTML=`<div class="badge">${badge(m.k)}</div><h2 id="upt">${E.tname(m.k)}</h2><p>${m.fresh?`${m.n} rank unlocked`:`${m.n} rank up!`}</p>${ev.length>1?`<ul>${ev.slice(1).map(e=>`<li>${e.n}: ${E.tname(e.k)}</li>`).join('')}</ul>`:''}<button class="go" data-a="close">Keep going</button>`;$('#up').hidden=false;$('#upin button').focus()};
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return Number.isFinite(n)?n:NaN};
+const setW=(id,w)=>{edits[id]={day:today,w};ls.set('edits',edits)};
+const put=lifts=>{const w=cur();save('w-'+today,{lucky:Math.random()<.3,done:false,...w,day:today,lifts})};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.l,inp=id&&$('#w-'+id),l=E.byId[id];roll();
+ if(a==='close'){$('#up').hidden=true;return}
+ if(a==='less'||a==='more'){const v=num(inp.value)||0,w=Math.min(l.cap??1500,Math.max(5,v+(a==='more'?5:-5)));inp.value=w;setW(id,w);return}
+ if(a==='ok'||a==='miss'){const v=num(inp.value);if(!(v>0&&v<=(l.cap??1500))){inp.value='';inp.placeholder='0';inp.focus();note(l.cap&&v>l.cap?`Your gym’s dumbbells stop at ${l.cap} lb.`:'Enter the weight you lifted first.');return}
+  note('');const c=calc();put({...cur()?.lifts,[id]:{w:v,ok:a==='ok'}});const n=calc();render(true);if(a==='ok')party(c.k,n.k,id);return}
+ if(a==='undo'){const x={...cur().lifts};setW(id,+x[id].w);delete x[id];if(Object.keys(x).length)put(x);else save('w-'+today,null);render(true);return}
+ if(a==='finish'||a==='reopen'){save('w-'+today,{...cur(),done:a==='finish'});const o=nearest(calc());save('next',{text:o?`${o.n.gap} lb to ${E.tname(o.n.k)} on ${o.l.name.toLowerCase()}`:''});bubble();render(true);scrollTo(0,0);return}
+ if(a==='del'){const d=b.dataset.d;if(arm===d){arm=null;save('w-'+d,null)}else arm=d;render(true);return}
+ if(a==='connect'){const c={repo:$('#repo').value.trim(),token:$('#token').value.trim()||cfg?.token},t=x=>{const e=$('#csaved');if(e)e.textContent=x};if(!/^[\w.-]+\/[\w.-]+$/.test(c.repo)||!c.token)return t('Enter the repo as owner/name, and a token.');t('Checking...');
+  gh(c,'').then(async x=>{if(!x)throw Error('GitHub can’t find that repo with this token.');if(!x.private)throw Error('That repo is public. Use a private one for your workouts.');if(x.permissions&&!x.permissions.push)throw Error('This token can only read. Give it Contents: Read and write.');cfg=c;ls.set('cfg',c);await flush();render(true);t('Connected. Your workouts now sync.')}).catch(e=>t(e.status===401?'GitHub refused that token.':e.message==='Load failed'||e.message==='Failed to fetch'?'Can’t reach GitHub right now.':e.message));return}
+ if(a==='push'){const t=x=>{const e=$('#pstate');if(e)e.textContent=x};if(!canPush()||!cfg)return t(pushState());
+  Notification.requestPermission().then(async p=>{if(p!=='granted')return t(pushState());t('Setting up...');const reg=await subscribe();await reg.showNotification('Rank Up',{body:'Notifications are on. See you on gym day.',icon:'icon-192.png',tag:'gym'});bubble();render(true)}).catch(e=>t('That didn’t work: '+e.message));return}
+ if(a==='prof'){const w=num($('#bw').value),g=num($('#age').value);if(!(w>=80&&w<=500&&g>=13&&g<=100)){$('#psaved').textContent='Enter a body weight from 80 to 500 lb and an age from 13 to 100.';return}save('profile',{bw:w,age:g});hero(calc());$('#psaved').textContent='Saved. Your ranks are updated.'}});
+document.addEventListener('input',e=>{const m=/^w-(.+)/.exec(e.target.id);if(m){const v=num(e.target.value);if(v>0)setW(m[1],v)}});
+document.addEventListener('change',e=>{if(e.target.id==='pick'){pick=e.target.value;chart(calc())}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(queued)render()},150));
+addEventListener('hashchange',()=>{arm=null;render(true);scrollTo(0,0)});addEventListener('resize',()=>{if(mode!=='load')chart(calc())});
+const roll=()=>{const d=local();if(d!==today){today=d;render(true);bubble()}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){roll();bubble();flush()}});addEventListener('online',flush);
+render();bubble();flush();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(()=>{if(cfg&&ls.get('pushed',false)&&canPush()&&Notification.permission==='granted')subscribe().catch(()=>{})}).catch(()=>{});
+}
+</script></body></html>
