@@ -79,15 +79,11 @@ nav a[aria-current]{color:var(--ink);border-color:var(--court)}
 <script id="engine">
 // ---------- Engine: data and maths, no DOM ----------
 const E=(()=>{
-// LiftCodex 1RM tables, men, lb. Rows: body weight, then the 20th, 40th, 60th, 80th and 95th percentile. CC BY-NC 4.0.
-const T={
-press:[[132,112,187,269,368,470],[148,132,214,306,412,525],[165,150,245,337,439,551],[181,165,269,375,487,606],[198,165,269,375,487,606],[220,176,289,401,525,657],[242,187,306,432,562,701]],
-ext:[[132,37,62,88,119,152],[148,42,68,99,134,170],[165,49,79,110,141,179],[181,53,88,121,159,196],[198,53,88,121,159,196],[220,57,93,130,170,212],[242,62,99,139,183,227]],
-curl:[[132,31,53,77,104,132],[148,37,60,86,117,148],[165,42,68,95,123,157],[181,46,77,106,137,172],[198,46,77,106,137,172],[220,51,82,112,148,185],[242,53,86,121,159,198]],
-chest:[[132,57,97,139,190,243],[148,68,110,159,214,271],[165,77,126,174,227,284],[181,86,139,194,251,315],[198,86,139,194,251,315],[220,90,150,207,271,340],[242,97,159,223,291,364]],
-tri:[[132,24,42,60,82,106],[148,29,49,68,93,117],[165,33,55,75,97,123],[181,37,60,84,108,137],[198,37,60,84,108,137],[220,40,64,90,117,148],[242,42,68,97,126,157]],
-lat:[[132,51,86,123,168,216],[148,60,97,141,190,240],[165,68,112,154,201,254],[181,75,123,172,223,278],[198,75,123,172,223,278],[220,82,132,183,240,302],[242,86,141,198,258,322]]};
-T.shoulder=T.curl; // LiftCodex publishes the same values for both lifts
+// Our own fit. Two curves of men's 1RM (lb) by body weight, fitted to gym lifters' percentiles (Symmetric Strength
+// data published by FitnessVolt, CC BY 4.0). m, s: median and spread as quadratics in ln(body weight/160). L: skew.
+const CURVES={squat:{m:[5.52375,.98469,-.97181],L:.58268,s:[-1.33254,-.17773,1.27264]},bench:{m:[5.24596,1.01913,-1.04137],L:.66365,s:[-1.4776,-.16828,1.39978]}};
+// Each lift is a curve times a ratio taken from strength studies and logged workouts. Sources are in the README.
+const LINK={press:['squat',1.487],ext:['squat',.581],curl:['squat',.399],chest:['bench',.781],lat:['bench',.816],shoulder:['bench',.492],tri:['bench',.384]};
 const LIFTS=[
 {id:'press',name:'Leg press',reps:8,step:10,tip:'Push through your whole foot. Stop just before your knees lock.'},
 {id:'ext',name:'Leg extension',reps:12,step:5,tip:'Lift smoothly and take two seconds on the way down.'},
@@ -99,17 +95,15 @@ const LIFTS=[
 const GROUPS=[{id:'jump',name:'Jump',lifts:['press','ext','curl']},{id:'setting',name:'Setting',lifts:['shoulder','tri','press']},{id:'hitting',name:'Hitting',lifts:['lat','tri','press','curl']},{id:'upper',name:'Upper Body',lifts:['chest','shoulder','lat','tri']}];
 const TIERS=[[0,'Bronze',3],[7,'Bronze',2],[14,'Bronze',1],[20,'Silver',3],[30,'Silver',2],[40,'Silver',1],[50,'Gold',3],[60,'Gold',2],[70,'Gold',1],[80,'Platinum',3],[85,'Platinum',2],[90,'Platinum',1],[95,'Diamond',0]];
 const byId=Object.fromEntries(LIFTS.map(l=>[l.id,l]));
-const interp=(xs,ps,x)=>{if(x<=0)return 0;const n=xs.length;if(x<xs[0])return ps[0]*x/xs[0];
- let k=0;for(let i=0;i<n;i++)if(x>=xs[i])k=i;           // ties count as the higher percentile
- if(k===n-1)return 99.9-(99.9-ps[k])*Math.exp(-6*(x/xs[k]-1));
- return ps[k]+(ps[k+1]-ps[k])*(x-xs[k])/(xs[k+1]-xs[k])};
-const row=(t,bw)=>{if(bw<=t[0][0])return t[0].slice(1);for(let i=1;i<t.length;i++)if(bw<=t[i][0]){const a=t[i-1],b=t[i],f=(bw-a[0])/(b[0]-a[0]);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*f)}return t[t.length-1].slice(1)};
+// Normal curve: share of people below z (Abramowitz and Stegun 26.2.17).
+const phi=z=>{const t=1/(1+.2316419*Math.abs(z)),q=Math.exp(-z*z/2)*.3989422804*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?1-q:q};
 const max1=(l,w)=>w*(l.each?2:1)*(1+l.reps/30);
-const pct=(id,w,bw)=>{const l=byId[id];return interp(row(T[id],bw),[20,40,60,80,95],max1(l,w))};
+const pct=(id,w,bw)=>{if(!(w>0))return 0;const[c,r]=LINK[id],{m,L,s}=CURVES[c],x=Math.log(Math.min(250,Math.max(125,bw))/160),q=k=>Math.exp(k[0]+k[1]*x+k[2]*x*x);
+ return Math.min(99.9,100*phi(((max1(byId[id],w)/r/q(m))**L-1)/(L*q(s))))};
 const tier=p=>{let k=0;TIERS.forEach((t,i)=>{if(p>=t[0]-1e-9)k=i});return k};
 const tname=k=>TIERS[k][1]+(TIERS[k][2]?' '+['','I','II','III'][TIERS[k][2]]:'');
 const need=(id,k,bw)=>{for(let w=5;w<=1500;w+=5)if(pct(id,w,bw)>=TIERS[k][0]-1e-9)return w;return null};
-const first=(id,bw)=>need(id,2,bw); // the first suggestion is the lightest weight that ranks Bronze I
+const first=(id,bw)=>{const w=need(id,2,bw);return w>5&&tier(pct(id,w,bw))>2?w-5:w}; // the lightest Bronze I weight, or the last one below Silver if 5 lb steps skip Bronze I
 // Days are whole numbers, so clocks and time zones cannot shift them.
 const dn=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
 const wk=n=>n-((n+3)%7);                                // the Monday of day n (day 0 was a Thursday)
@@ -198,7 +192,7 @@ const vToday=c=>{const w=cur(),D=w?.lifts??{},n=Object.keys(D).length,row=c.r.ro
   if(k&&!s&&c.r.now[l.id].v<c.r.now[l.id].w)h+=`<p class="meta">Your ${c.r.now[l.id].w} lb has faded to ${Math.round(c.r.now[l.id].v)} lb. Lift more than that to win ground back.</p>`;
   if(k)h+=`<div class="bar"><i style="width:${within(k)}%"></i></div>`;
   if(s)h+=`<div class="did"><b>${s.ok?'Done':'Missed reps'} at ${+s.w} lb${l.each?' each':''}</b><button data-a="undo" data-l="${l.id}">Undo</button></div>`;
-  else h+=`<div class="wt"><button data-a="less" data-l="${l.id}" aria-label="Less weight">−</button><label><input id="w-${l.id}" inputmode="decimal" autocomplete="off" value="${wt}" aria-label="${l.name} weight in pounds"> lb${l.each?' each':''}</label><button data-a="more" data-l="${l.id}" aria-label="More weight">+</button></div><p class="meta">${last?`Last time: ${last.w} lb, ${last.ok?'all reps':'missed reps'}. `:'A light first try. Change it if you know your weight. '}${nx?`${k?'':'Starts at Bronze I. '}${E.tname(nx.k)} at ${nx.w} lb.`:l.cap&&k?'You have reached your gym’s heaviest dumbbells.':''}</p><p class="meta">${l.tip}</p><div class="act"><button class="go" data-a="ok" data-l="${l.id}">Done, all reps</button><button class="alt" data-a="miss" data-l="${l.id}">Missed</button></div>`;
+  else h+=`<div class="wt"><button data-a="less" data-l="${l.id}" aria-label="Less weight">−</button><label><input id="w-${l.id}" inputmode="decimal" autocomplete="off" value="${wt}" aria-label="${l.name} weight in pounds"> lb${l.each?' each':''}</label><button data-a="more" data-l="${l.id}" aria-label="More weight">+</button></div><p class="meta">${last?`Last time: ${last.w} lb, ${last.ok?'all reps':'missed reps'}. `:'New lift: warm up with about half this. If it feels too heavy, tap minus. '}${nx?`${k?'':`Starts at ${E.tname(E.tier(E.pct(l.id,E.first(l.id,c.p.bw),c.p.bw)))}. `}${E.tname(nx.k)} at ${nx.w} lb.`:l.cap&&k?'You have reached your gym’s heaviest dumbbells.':''}</p><p class="meta">${l.tip}</p><div class="act"><button class="go" data-a="ok" data-l="${l.id}">Done, all reps</button><button class="alt" data-a="miss" data-l="${l.id}">Missed</button></div>`;
   h+='</section>'}
  return h+(n?`<button class="go big" data-a="finish">Finish workout, ${n} of 7 lifts</button>${n<4?'<p class="soft" style="margin-top:8px">A visit counts from four lifts.</p>':''}`:'')};
 const standText=(o,n)=>{const left=E.HOLD-o.age,v=Math.round(o.v);return(v<o.w?`${o.w} lb has faded to ${v} lb`:`${o.w} lb counts in full${left<=5?left>0?`, fades in ${left} day${left===1?'':'s'}`:', fades tomorrow':''}`)+(n?`. Next rank at ${n.w} lb`:'')};
@@ -213,7 +207,7 @@ const vProf=c=>`<h2>About you</h2><label class="field"><span>Body weight (lb)</s
 <label class="field" style="margin-top:12px"><span>Private data repo</span><input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/rank-up-data" value="${esc(cfg?.repo??guess())}"></label><label class="field"><span>Access token</span><input id="token" type="password" autocomplete="off" placeholder="${cfg?'Saved. Enter a new one to replace it':'github_pat_...'}"></label><button class="go" data-a="connect" style="width:100%">Connect</button><p class="soft" id="csaved" role="status" style="margin-top:8px;min-height:24px">The token stays on this phone.</p>
 <h2>Notifications</h2><p id="pstate">${esc(pushState())}</p><button class="go" data-a="push" style="width:100%;margin-top:12px">${ls.get('pushed',false)?'Set up again':'Turn on notifications'}</button><p class="soft" style="margin-top:8px">Gym days are Monday, Wednesday and Friday. You get one alert in the morning with the red bubble, and one in the evening if you haven’t finished. Finishing a workout clears the bubble.</p>
 <div class="src"><h2>How ranks fade</h2><ul><li>A finished lift counts in full for 14 days. After that it loses 2% a week, down to half.</li><li>Your rank uses whichever lift is worth the most today, so a newer, lighter lift can take over from an old best.</li><li>Your real weights stay in Progress. Only the rank fades.</li></ul><h2>How XP and streaks work</h2><ul><li>10 XP for each finished lift, 5 if you miss reps, and 30 more for all seven.</li><li>Your gym days are Monday, Wednesday and Friday. Any three days still count.</li><li>Three visits a week earn XP and keep your streak. Extra visits earn none, so you can recover.</li><li>Coming back after five or more days off doubles that visit’s XP.</li><li>About three in ten workouts hide a surprise bonus.</li><li>Every four good weeks earns a freeze, which saves one missed week. You can hold two.</li></ul>
-<h2>Where the percentiles come from</h2><p>All seven lifts use estimates from <a href="https://liftcodex.com/strength-standards">LiftCodex</a>, CC BY-NC 4.0. Its tables were adapted here by filling in between body weights and percentiles. LiftCodex does not name its sources, so treat these as a guide. They use men’s tables and do not adjust for age.</p><p>For the shoulder press, LiftCodex does not say if its weights are for one dumbbell or both. This app assumes both.</p><p>Machines differ between brands, so the same number can feel heavier or lighter elsewhere. This is not medical advice. Stop any lift that hurts.</p></div>`;
+<h2>Where the percentiles come from</h2><p>Rank Up fits its own curves to real lifting data for men.</p><ul><li>The curves come from about 800,000 squat and bench press entries by gym lifters, sorted by body weight. Powered by <a href="https://fitnessvolt.com/strength-standards/strength-data/">FitnessVolt</a>, CC BY 4.0.</li><li>Each of your seven lifts is linked to a curve by a ratio from strength studies and logged workouts.</li><li>Lat pulldown and leg extension have the best evidence. Leg press, leg curl and chest press are rougher, because machines vary so much.</li></ul><p>These lifters chose to log their numbers, so they are probably stronger than the average gym member. Ranks do not adjust for age. The full source list is in the <a href="https://github.com/KagazzIe/rank-up-app#percentile-data">README</a>.</p><p>The shoulder press counts both dumbbells.</p><p>Machines differ between brands, so the same number can feel heavier or lighter elsewhere. This is not medical advice. Stop any lift that hurts.</p></div>`;
 const chart=c=>{const s=$('#chart');if(!s)return;const h=(c.r.hist[pick]??[]).slice(-30),W=s.clientWidth||320,H=190;s.setAttribute('viewBox',`0 0 ${W} ${H}`);
  if(!h.length){s.innerHTML=`<text x="${W/2}" y="95" text-anchor="middle" fill="var(--soft)" font-size="15">No sets logged for this lift yet</text>`;return}
  const v=h.map(x=>x.w),lo=Math.min(...v)-5,hi=Math.max(...v)+5,X=i=>h.length===1?W/2:44+i*(W-64)/(h.length-1),Y=w=>158-(w-lo)/(hi-lo)*130;
