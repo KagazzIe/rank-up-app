@@ -1,5 +1,5 @@
 // Keeps the app working with no signal, and shows the gym-day alerts.
-const CACHE = "rank-up-3", FILES = ["./", "manifest.webmanifest", "ball-180.png", "ball-192.png", "ball-512.png"];
+const CACHE = "rank-up-4", FILES = ["./", "manifest.webmanifest", "ball-180.png", "ball-192.png", "ball-512.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("rank-up-") && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

@@ -79,11 +79,12 @@ nav a[aria-current]{color:var(--ink);border-color:var(--court)}
 <script id="engine">
 // ---------- Engine: data and maths, no DOM ----------
 const E=(()=>{
-// Our own fit. Two curves of men's 1RM (lb) by body weight, fitted to gym lifters' percentiles (Symmetric Strength
-// data published by FitnessVolt, CC BY 4.0). m, s: median and spread as quadratics in ln(body weight/160). L: skew.
-const CURVES={squat:{m:[5.52375,.98469,-.97181],L:.58268,s:[-1.33254,-.17773,1.27264]},bench:{m:[5.24596,1.01913,-1.04137],L:.66365,s:[-1.4776,-.16828,1.39978]}};
-// Each lift is a curve times a ratio taken from strength studies and logged workouts. Sources are in the README.
-const LINK={press:['squat',1.487],ext:['squat',.581],curl:['squat',.399],chest:['bench',.781],lat:['bench',.816],shoulder:['bench',.492],tri:['bench',.384]};
+// Our own percentile curve, men. Each lift: the 50th percentile 10-rep weight in lb at 160 lb body weight (one dumbbell for
+// the shoulder press), then the spread. log(weight) is normal: weight at z = middle * exp(spread * z). Sources are in the README.
+const CURVE={press:[301,.347],ext:[154.8,.407],curl:[151.5,.355],chest:[116.7,.371],lat:[134.8,.224],shoulder:[42.5,.346],tri:[81.1,.503]};
+// How the middle moves with body weight: exp(a*x+b*x*x), x = ln(body weight/160), from squat or bench press by body weight.
+const SIZE={legs:[.98469,-.97181],upper:[1.01913,-1.04137]};
+const bySize=(id,bw)=>{const x=Math.log(Math.min(250,Math.max(125,bw))/160),[a,b]=SIZE[['press','ext','curl'].includes(id)?'legs':'upper'];return Math.exp(a*x+b*x*x)};
 const LIFTS=[
 {id:'press',name:'Leg press',reps:8,step:10,tip:'Push through your whole foot. Stop just before your knees lock.'},
 {id:'ext',name:'Leg extension',reps:12,step:5,tip:'Lift smoothly and take two seconds on the way down.'},
@@ -97,13 +98,12 @@ const TIERS=[[0,'Bronze',3],[7,'Bronze',2],[14,'Bronze',1],[20,'Silver',3],[30,'
 const byId=Object.fromEntries(LIFTS.map(l=>[l.id,l]));
 // Normal curve: share of people below z (Abramowitz and Stegun 26.2.17).
 const phi=z=>{const t=1/(1+.2316419*Math.abs(z)),q=Math.exp(-z*z/2)*.3989422804*t*(.31938153+t*(-.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));return z>0?1-q:q};
-const max1=(l,w)=>w*(l.each?2:1)*(1+l.reps/30);
-const pct=(id,w,bw)=>{if(!(w>0))return 0;const[c,r]=LINK[id],{m,L,s}=CURVES[c],x=Math.log(Math.min(250,Math.max(125,bw))/160),q=k=>Math.exp(k[0]+k[1]*x+k[2]*x*x);
- return Math.min(99.9,100*phi(((max1(byId[id],w)/r/q(m))**L-1)/(L*q(s))))};
+const ten=(l,w)=>w*(1+l.reps/30)/(1+10/30); // the same effort as a 10-rep weight (Epley)
+const pct=(id,w,bw)=>{if(!(w>0))return 0;const[m,s]=CURVE[id];return Math.min(99.9,100*phi(Math.log(ten(byId[id],w)/(m*bySize(id,bw)))/s))};
 const tier=p=>{let k=0;TIERS.forEach((t,i)=>{if(p>=t[0]-1e-9)k=i});return k};
 const tname=k=>TIERS[k][1]+(TIERS[k][2]?' '+['','I','II','III'][TIERS[k][2]]:'');
 const need=(id,k,bw)=>{for(let w=5;w<=1500;w+=5)if(pct(id,w,bw)>=TIERS[k][0]-1e-9)return w;return null};
-const first=(id,bw)=>{const w=need(id,2,bw);return w>5&&tier(pct(id,w,bw))>2?w-5:w}; // the lightest Bronze I weight, or the last one below Silver if 5 lb steps skip Bronze I
+const first=(id,bw)=>{const[m,s]=CURVE[id];return Math.max(5,5*Math.round(m*bySize(id,bw)*Math.exp(-1.2816*s)/ten(byId[id],1)/5))}; // the 10th percentile, to the nearest 5 lb
 // Days are whole numbers, so clocks and time zones cannot shift them.
 const dn=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
 const wk=n=>n-((n+3)%7);                                // the Monday of day n (day 0 was a Thursday)
@@ -207,7 +207,7 @@ const vProf=c=>`<h2>About you</h2><label class="field"><span>Body weight (lb)</s
 <label class="field" style="margin-top:12px"><span>Private data repo</span><input id="repo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/rank-up-data" value="${esc(cfg?.repo??guess())}"></label><label class="field"><span>Access token</span><input id="token" type="password" autocomplete="off" placeholder="${cfg?'Saved. Enter a new one to replace it':'github_pat_...'}"></label><button class="go" data-a="connect" style="width:100%">Connect</button><p class="soft" id="csaved" role="status" style="margin-top:8px;min-height:24px">The token stays on this phone.</p>
 <h2>Notifications</h2><p id="pstate">${esc(pushState())}</p><button class="go" data-a="push" style="width:100%;margin-top:12px">${ls.get('pushed',false)?'Set up again':'Turn on notifications'}</button><p class="soft" style="margin-top:8px">Gym days are Monday, Wednesday and Friday. You get one alert in the morning with the red bubble, and one in the evening if you haven’t finished. Finishing a workout clears the bubble.</p>
 <div class="src"><h2>How ranks fade</h2><ul><li>A finished lift counts in full for 14 days. After that it loses 2% a week, down to half.</li><li>Your rank uses whichever lift is worth the most today, so a newer, lighter lift can take over from an old best.</li><li>Your real weights stay in Progress. Only the rank fades.</li></ul><h2>How XP and streaks work</h2><ul><li>10 XP for each finished lift, 5 if you miss reps, and 30 more for all seven.</li><li>Your gym days are Monday, Wednesday and Friday. Any three days still count.</li><li>Three visits a week earn XP and keep your streak. Extra visits earn none, so you can recover.</li><li>Coming back after five or more days off doubles that visit’s XP.</li><li>About three in ten workouts hide a surprise bonus.</li><li>Every four good weeks earns a freeze, which saves one missed week. You can hold two.</li></ul>
-<h2>Where the percentiles come from</h2><p>Rank Up fits its own curves to real lifting data for men.</p><ul><li>The curves come from about 800,000 squat and bench press entries by gym lifters, sorted by body weight. Powered by <a href="https://fitnessvolt.com/strength-standards/strength-data/">FitnessVolt</a>, CC BY 4.0.</li><li>Each of your seven lifts is linked to a curve by a ratio from strength studies and logged workouts.</li><li>Lat pulldown and leg extension have the best evidence. Leg press, leg curl and chest press are rougher, because machines vary so much.</li></ul><p>These lifters chose to log their numbers, so they are probably stronger than the average gym member. Ranks do not adjust for age. The full source list is in the <a href="https://github.com/KagazzIe/rank-up-app#percentile-data">README</a>.</p><p>The shoulder press counts both dumbbells.</p><p>Machines differ between brands, so the same number can feel heavier or lighter elsewhere. This is not medical advice. Stop any lift that hurts.</p></div>`;
+<h2>Where the percentiles come from</h2><p>Rank Up uses its own curve for each lift, fitted to workout apps and strength studies of men.</p><ul><li>The height of each curve is the average of every source that passed an outlier check. The steepness comes from sources with measured percentiles, mostly <a href="https://gravitus.com/strength-standards/">Gravitus</a>.</li><li>Body weight is adjusted with squat and bench press data. Powered by <a href="https://fitnessvolt.com/strength-standards/strength-data/">FitnessVolt</a>, CC BY 4.0.</li><li>Lat pulldown has the most evidence. Leg curl and shoulder press have the least agreement between sources.</li></ul><p>Most of these people log their lifts, so they are probably stronger than the average gym member. Ranks do not adjust for age. The full source list is in the <a href="https://github.com/KagazzIe/rank-up-app#percentile-data">README</a>.</p><p>The shoulder press is ranked by the weight of one dumbbell.</p><p>Machines differ between brands, so the same number can feel heavier or lighter elsewhere. This is not medical advice. Stop any lift that hurts.</p></div>`;
 const chart=c=>{const s=$('#chart');if(!s)return;const h=(c.r.hist[pick]??[]).slice(-30),W=s.clientWidth||320,H=190;s.setAttribute('viewBox',`0 0 ${W} ${H}`);
  if(!h.length){s.innerHTML=`<text x="${W/2}" y="95" text-anchor="middle" fill="var(--soft)" font-size="15">No sets logged for this lift yet</text>`;return}
  const v=h.map(x=>x.w),lo=Math.min(...v)-5,hi=Math.max(...v)+5,X=i=>h.length===1?W/2:44+i*(W-64)/(h.length-1),Y=w=>158-(w-lo)/(hi-lo)*130;
